@@ -1,0 +1,14 @@
+{
+  "name": "Strip Mall Counsel",
+  "layout": "scales",
+  "font": "sans",
+  "background": "#fbe9b7",
+  "text": "#3a2415",
+  "muted": "#7d5f3c",
+  "track": "#e5cb8c",
+  "ok": "#1f7a78",
+  "warn": "#c9660f",
+  "danger": "#b8261c",
+  "scene_kind": "rays",
+  "scene": "#f7e0a1"
+}

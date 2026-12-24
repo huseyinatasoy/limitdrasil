@@ -1,0 +1,14 @@
+{
+  "name": "Desert Lab",
+  "layout": "tube",
+  "font": "sans",
+  "background": "#1d2112",
+  "text": "#f3f0d2",
+  "muted": "#aaa878",
+  "track": "#3b4222",
+  "ok": "#58c7e0",
+  "warn": "#e6c43a",
+  "danger": "#ef6a3a",
+  "scene_kind": "mesa",
+  "scene": "#292e18"
+}

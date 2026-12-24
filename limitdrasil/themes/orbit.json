@@ -1,0 +1,12 @@
+{
+  "name": "Orbit",
+  "layout": "rings",
+  "font": "sans",
+  "background": "#1b1730",
+  "text": "#f4f0ff",
+  "muted": "#a39bc4",
+  "track": "#352e55",
+  "ok": "#7ce0c3",
+  "warn": "#ffc266",
+  "danger": "#ff7088"
+}

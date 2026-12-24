@@ -1,0 +1,12 @@
+{
+  "name": "Terminal",
+  "layout": "blocks",
+  "font": "mono",
+  "background": "#0b100c",
+  "text": "#b8f5c0",
+  "muted": "#5f9468",
+  "track": "#1f3323",
+  "ok": "#4fe06a",
+  "warn": "#e8d44d",
+  "danger": "#ff6b5e"
+}

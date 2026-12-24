@@ -1,0 +1,14 @@
+{
+  "name": "Silver Hunt",
+  "layout": "claw",
+  "font": "sans",
+  "background": "#14171a",
+  "text": "#eceff0",
+  "muted": "#99a3a6",
+  "track": "#2d3437",
+  "ok": "#c3d0d6",
+  "warn": "#e0a63c",
+  "danger": "#d8402f",
+  "scene_kind": "forest",
+  "scene": "#1e2528"
+}

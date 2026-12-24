@@ -1,0 +1,14 @@
+{
+  "name": "Neon City",
+  "layout": "hud",
+  "font": "tech",
+  "background": "#f7e618",
+  "text": "#0b0b10",
+  "muted": "#4f4a08",
+  "track": "#2c2b1a",
+  "ok": "#19d9ec",
+  "warn": "#ff8a1c",
+  "danger": "#ff2347",
+  "scene_kind": "glitch",
+  "scene": "#efdd10"
+}

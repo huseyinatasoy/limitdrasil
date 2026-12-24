@@ -1,0 +1,14 @@
+{
+  "name": "Frost and Ember",
+  "layout": "blade",
+  "font": "sans",
+  "background": "#12171d",
+  "text": "#e8eef2",
+  "muted": "#94a2ad",
+  "track": "#303b45",
+  "ok": "#9fd0e6",
+  "warn": "#e8a04a",
+  "danger": "#e2472f",
+  "scene_kind": "peaks",
+  "scene": "#1b232b"
+}

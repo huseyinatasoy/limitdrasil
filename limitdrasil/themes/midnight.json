@@ -1,0 +1,12 @@
+{
+  "name": "Midnight",
+  "layout": "bars",
+  "font": "sans",
+  "background": "#15171c",
+  "text": "#f2f3f5",
+  "muted": "#8d93a0",
+  "track": "#2a2e37",
+  "ok": "#5b9dff",
+  "warn": "#f5b83d",
+  "danger": "#ff5c5c"
+}

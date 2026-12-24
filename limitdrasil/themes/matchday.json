@@ -1,0 +1,14 @@
+{
+  "name": "Red and Yellow",
+  "layout": "scarf",
+  "font": "sans",
+  "background": "#8f1020",
+  "text": "#fff3d1",
+  "muted": "#f0bfa0",
+  "track": "#6e0b18",
+  "ok": "#ffc220",
+  "warn": "#ff8c2e",
+  "danger": "#ffffff",
+  "scene_kind": "stadium",
+  "scene": "#9c1526"
+}

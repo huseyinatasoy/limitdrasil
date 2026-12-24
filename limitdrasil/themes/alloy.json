@@ -1,0 +1,14 @@
+{
+  "name": "Hot Alloy",
+  "layout": "core",
+  "font": "sans",
+  "background": "#2a0a0d",
+  "text": "#fff1d6",
+  "muted": "#d1a08a",
+  "track": "#54191c",
+  "ok": "#6fe3ff",
+  "warn": "#ffc53d",
+  "danger": "#ff5a3c",
+  "scene_kind": "rays",
+  "scene": "#340e11"
+}

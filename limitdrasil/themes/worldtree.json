@@ -1,0 +1,14 @@
+{
+  "name": "World Tree",
+  "layout": "branches",
+  "font": "sans",
+  "background": "#0a1411",
+  "text": "#eef6e6",
+  "muted": "#8fab98",
+  "track": "#23382f",
+  "ok": "#4fe09a",
+  "warn": "#f2c14e",
+  "danger": "#ff7a4d",
+  "scene_kind": "tree",
+  "scene": "#6b5a2c"
+}

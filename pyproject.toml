@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "limitdrasil"
+description = "A small desktop widget that shows how much of your AI usage limits is left"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dependencies = ["Pillow>=10.1"]
+dynamic = ["version"]
+
+[project.gui-scripts]
+limitdrasil = "limitdrasil.__main__:main"
+
+[tool.setuptools]
+packages = ["limitdrasil", "limitdrasil.providers", "limitdrasil.themes"]
+
+[tool.setuptools.package-data]
+"limitdrasil.themes" = ["*.json"]
+
+[tool.setuptools.dynamic]
+version = { attr = "limitdrasil.__version__" }

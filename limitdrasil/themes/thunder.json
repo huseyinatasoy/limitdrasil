@@ -1,0 +1,14 @@
+{
+  "name": "Thunder",
+  "layout": "bolt",
+  "font": "sans",
+  "background": "#141a26",
+  "text": "#edf3ff",
+  "muted": "#94a3bd",
+  "track": "#2c374c",
+  "ok": "#7cc4ff",
+  "warn": "#ffd75e",
+  "danger": "#ff6f6f",
+  "scene_kind": "storm",
+  "scene": "#1f293b"
+}

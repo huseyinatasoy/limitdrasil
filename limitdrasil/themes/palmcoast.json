@@ -1,0 +1,14 @@
+{
+  "name": "Palm Coast",
+  "layout": "cruise",
+  "font": "sans",
+  "background": "#2a1145",
+  "text": "#fff0f5",
+  "muted": "#ffdcec",
+  "track": "#4a2468",
+  "ok": "#4de3d0",
+  "warn": "#ffc15e",
+  "danger": "#ff5470",
+  "scene_kind": "palms",
+  "scene": "#a83a78"
+}

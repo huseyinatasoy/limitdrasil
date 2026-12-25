@@ -88,3 +88,46 @@ class MenuBar:
     def close(self):
         from AppKit import NSStatusBar
         NSStatusBar.systemStatusBar().removeStatusItem_(self._item)
+
+
+class RetinaView:
+    """Shows the widget as a 2x picture on macOS Retina screens.
+
+    Tk places PhotoImage pixels 1:1 as points, so on a 2x display every picture it shows is
+    doubled and softened. This puts an NSImageView over Tk's own content view instead: the
+    picture is given at 2x and told to draw in the view's points, which macOS draws sharp.
+    """
+
+    def __init__(self, root):
+        from AppKit import (NSApplication, NSImage, NSImageView, NSImageScaleProportionallyUpOrDown,
+                            NSMakeRect)
+        from Foundation import NSData
+
+        window = None
+        for candidate in NSApplication.sharedApplication().windows():
+            if type(candidate).__name__ == "TKWindow" and candidate.isVisible():
+                window = candidate
+        if window is None:
+            raise RuntimeError("no Tk window to attach to")
+        self._data, self._make_rect = NSData, NSMakeRect
+        self._image_class, self._scaling = NSImage, NSImageScaleProportionallyUpOrDown
+        self._view = NSImageView.alloc().initWithFrame_(NSMakeRect(0, 0, 1, 1))
+        self._view.setImageScaling_(self._scaling)
+        window.contentView().addSubview_(self._view)   # above the Tk label, so it covers it
+        self._view.setFrame_(window.contentView().bounds())
+        self._image = None
+
+    def show(self, picture):
+        """`picture` is the widget drawn in pixels; it is shown in half that many points."""
+        import io
+        width, height = picture.width // 2, picture.height // 2
+        stream = io.BytesIO()
+        picture.save(stream, "PNG")
+        data = stream.getvalue()
+        image = self._image_class.alloc().initWithData_(self._data.dataWithBytes_length_(data, len(data)))
+        image.setSize_((width, height))             # points: macOS draws the 2x pixels sharp
+        self._image = image                         # NSImageView keeps a weak image reference
+        self._view.setFrame_(self._make_rect(0, 0, width, height))
+        self._view.setImage_(image)
+        return width, height
+

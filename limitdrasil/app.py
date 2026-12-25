@@ -71,6 +71,8 @@ class App:
         self.label = tk.Label(root, bd=0, highlightthickness=0)
         self.label.pack()
         self.drawn = None
+        self.retina = None
+        self.retina_factor = 1
 
         x, y = self.config["position"]
         if not self.on_screen(x, y):
@@ -98,6 +100,8 @@ class App:
             root.after(50, self.dress_window)
         self.menu_bar = None
         self.shown = True
+        if MAC:
+            self._setup_retina()
         if menu_bar and MAC:
             try:
                 self.menu_bar = MenuBar(self.toggle_window, self.bar_menu, status_icon())
@@ -273,7 +277,7 @@ class App:
         self.shown = True
         self.draw()
         if self.menu_bar:
-            width, height = self.photo.width(), self.photo.height()
+            width, height = self.photo_size
             anchor = self.menu_bar.anchor(self.root.winfo_screenheight())
             x, y = place_panel(anchor, (width, height),
                                (self.root.winfo_screenwidth(), self.root.winfo_screenheight()))
@@ -290,6 +294,19 @@ class App:
         self.root.withdraw()
 
     # ---- drawing ----
+    def _setup_retina(self):
+        """On a Retina screen show the widget as a 2x picture through AppKit (sharp text)."""
+        try:
+            from .macos_menu import RetinaView
+            from AppKit import NSScreen
+            factor = round(NSScreen.mainScreen().backingScaleFactor()) if NSScreen.mainScreen() else 1
+            if factor < 2:
+                return
+            self.retina = RetinaView(self.root)
+            self.retina_factor = factor
+        except Exception:
+            self.retina = None
+
     def tick(self):
         now = time.time()
         if now - self.searched > 30:
@@ -314,10 +331,20 @@ class App:
         if key == self.drawn:
             return
         self.drawn = key
-        image = render(self.themes[c["theme"]], t, tools, c["scale"] * self.dpi, now, message)
-        self.photo = ImageTk.PhotoImage(image, master=self.root)
-        self.label.config(image=self.photo)
-        self.root.geometry(f"{image.width}x{image.height}")
+        if self.retina:
+            # Draw the widget directly at 2x and show it in points: sharp text on Retina.
+            image = render(self.themes[c["theme"]], t, tools, c["scale"] * self.dpi * self.retina_factor,
+                           now, message)
+            width, height = self.retina.show(image)
+            self.photo = None
+            self.photo_size = (width, height)
+            self.root.geometry(f"{width}x{height}")
+        else:
+            image = render(self.themes[c["theme"]], t, tools, c["scale"] * self.dpi, now, message)
+            self.photo = ImageTk.PhotoImage(image, master=self.root)
+            self.photo_size = (image.width, image.height)
+            self.label.config(image=self.photo)
+            self.root.geometry(f"{image.width}x{image.height}")
 
     def run(self):
         self.root.mainloop()

@@ -5,7 +5,8 @@
 <p align="center"><img src="docs/neoncity.png" width="300" alt="Limitdrasil, Neon City"></p>
 
 AI kullanım limitlerinin ne kadarını harcadığını ve ne zaman yenileneceğini gösteren küçük bir masaüstü aracı.
-macOS'ta menü çubuğunda yaşar: ağacına tıklayınca widget açılır ve kapanır.
+Windows, Linux ve macOS'ta çalışır. macOS'ta menü çubuğunda yaşar: ağacına tıklayınca widget açılır ve kapanır,
+ağaca sağ tıklayınca Çıkış'ın da olduğu menü açılır.
 
 [English](README.md)
 
@@ -74,6 +75,8 @@ tar xf Limitdrasil-*.tar.gz
 edilmediği için macOS ilk açılışta uyarır; Sistem Ayarları → Gizlilik ve Güvenlik → Yine de Aç. Terminalde çıkarırsan
 paketin imzası bozulmasın diye `ditto -x -k Limitdrasil-*.zip` kullan.
 
+macOS 26'da denendi (arm64, Retina). Widget ekranın 2x ölçeğinde çizilir, yazıları keskin kalır.
+
 Uygulama, derlendiği Mac'in mimarisi için hazırlanır. Finder'dan açıldığında AI araçlarını `/opt/homebrew/bin`,
 `/usr/local/bin`, `~/.local/bin` ve yaygın Node kurulum klasörlerinde de arar. Çentikli bir MacBook'ta kalabalık menü
 çubuğu, diğer uygulamalarda olduğu gibi yeni ağacı çentiğin altına düşürebilir; ⌘ tuşunu basılı tutup ağacı boş bir
@@ -90,9 +93,10 @@ AI aracı olmadan denemek için `--demo` ekle.
 ## Kullanım
 
 - **Taşı:** sürükle
-- **Tema, boyut, dil, araçlar:** widget'a ya da macOS'ta menü çubuğundaki ağaca sağ tıkla
+- **Tema, boyut, dil, araçlar:** widget'a ya da macOS'ta menü çubuğundaki ağaca sağ tıkla (Çıkış yalnızca ağacın
+  menüsündedir; panelde sağ tık uygulamayı kapatmaz)
 - **Boyutlandır:** Ctrl + fare tekerleği
-- **Aç / kapa (macOS):** menü çubuğundaki ağaca tıkla
+- **Aç / kapa (macOS):** menü çubuğundaki ağaca yeniden tıkla ya da panele çift tıkla
 - **Simge durumuna küçült / gizle:** çift tıkla (Windows ve macOS menü çubuğu widget'ı)
 
 macOS'ta panel menü çubuğundaki ağacın altında sabit durur, başka yere sürüklenemez.

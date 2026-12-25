@@ -5,7 +5,8 @@
 <p align="center"><img src="docs/neoncity.png" width="300" alt="Limitdrasil, Neon City"></p>
 
 A small desktop widget that shows how much of your AI usage limits you have used, and when they reset.
-On macOS it lives in the menu bar: click its tree to open and close the widget.
+It runs on Windows, Linux and macOS. On macOS it lives in the menu bar: click its tree to open and close the
+widget, right-click the tree for the menu with Quit.
 
 [Türkçe](README.tr.md)
 
@@ -75,6 +76,8 @@ Dock icon: click the tree to open or close the widget, right-click it for the se
 so macOS warns on the first launch; open System Settings → Privacy & Security → Open Anyway. When extracting in a
 terminal, use `ditto -x -k Limitdrasil-*.zip` so the bundle's signature stays valid.
 
+Tested on macOS 26 (arm64, Retina). The widget is drawn at the screen's 2x scale, so its text stays sharp.
+
 The app is built for the architecture of the Mac it was compiled on. Started from Finder, it also looks for the AI
 tools in `/opt/homebrew/bin`, `/usr/local/bin`, `~/.local/bin` and the usual Node installations. On a MacBook with a
 notch, a crowded menu bar can put the new tree under the notch, as it does with other apps; hold Command and drag it
@@ -91,9 +94,10 @@ Add `--demo` to try it without any AI tool.
 ## Use
 
 - **Move:** drag it
-- **Theme, size, language, tools:** right-click the widget or, on macOS, the tree in the menu bar
+- **Theme, size, language, tools:** right-click the widget or, on macOS, the tree in the menu bar (Quit is only on the
+  tree's menu, so a right click on the panel never quits)
 - **Resize:** Ctrl + mouse wheel
-- **Open or close (macOS):** click the tree in the menu bar
+- **Open or close (macOS):** click the tree in the menu bar again, or double-click the panel
 - **Minimize / hide:** double-click (Windows and the macOS menu bar widget)
 
 On macOS the panel stays anchored under the menu bar tree, so it cannot be dragged elsewhere.

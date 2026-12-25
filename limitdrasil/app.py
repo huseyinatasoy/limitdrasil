@@ -109,7 +109,7 @@ class App:
             self._setup_retina()
         if menu_bar and MAC:
             try:
-                self.menu_bar = MenuBar(self.toggle_window, self.bar_menu, status_icon())
+                self.menu_bar = MenuBar(self._icon_clicked, self._icon_right_clicked, status_icon())
                 self.shown = False
                 root.withdraw()
             except Exception:
@@ -123,8 +123,13 @@ class App:
                     print("The menu bar item could not be created; showing the widget instead.", file=sys.stderr)
                     traceback.print_exc()
         self._pending_popup = None
-        if self.retina:
-            self.root.after(50, self._poll_popup)   # the AppKit right click hands off here
+        self._pending_toggle = False
+        self._pending_bar_menu = False
+        if MAC:
+            # AppKit callbacks (icon click, right click) only set these flags; Tk's own loop
+            # does the work, because calling Tk from an AppKit callback inside Tcl's event
+            # loop breaks _tkinter's saved thread state and aborts the process.
+            self.root.after(50, self._poll_popup)
         self.tick()
 
     # ---- settings and menu ----
@@ -167,23 +172,38 @@ class App:
         # The panel's menu never holds Quit; quitting is on the menu bar icon's menu (bar_menu).
         self.show_menu(event.x_root, event.y_root, with_quit=not self.menu_bar)
 
+    def _icon_clicked(self):
+        """The menu bar icon was left-clicked (pure Python: no Tk calls in AppKit callbacks)."""
+        self._pending_toggle = True
+
+    def _icon_right_clicked(self):
+        self._pending_bar_menu = True
+
     def popup_at(self, x, y):
         """A right click caught by AppKit: remember where; Tk's poll opens the menu.
 
-        Calling Tk (after, a menu) from inside the AppKit mouse callback breaks Python's
-        GIL state, so the callback only stores the point and Tk picks it up in its own loop.
+        Calling Tk (after, a menu) from inside the AppKit mouse callback breaks _tkinter's
+        saved thread state, so the callback only stores the point.
         """
         self._pending_popup = (x, y)
 
     def _poll_popup(self):
-        pending, self._pending_popup = getattr(self, "_pending_popup", None), None
-        if pending is not None:
-            self.show_menu(pending[0], pending[1], with_quit=not self.menu_bar)
-        self.root.after(50, self._poll_popup)
+        try:
+            pending, self._pending_popup = getattr(self, "_pending_popup", None), None
+            if pending is not None:
+                self.show_menu(pending[0], pending[1], with_quit=not self.menu_bar)
+            if getattr(self, "_pending_bar_menu", False):
+                self._pending_bar_menu = False
+                self._menu_from_bar()
+            if getattr(self, "_pending_toggle", False):
+                self._pending_toggle = False
+                self.toggle_window()
+        finally:
+            self.root.after(50, self._poll_popup)
 
     def bar_menu(self):
         """Right-click on the menu bar icon: open the menu just under the icon, with Quit."""
-        self.root.after_idle(self._menu_from_bar)
+        self._pending_bar_menu = True
 
     def _menu_from_bar(self):
         ax, ay, aw, ah = self.menu_bar.anchor(self.root.winfo_screenheight())
@@ -308,6 +328,8 @@ class App:
         self.grab = (event.x_root - self.root.winfo_x(), event.y_root - self.root.winfo_y())
 
     def drag(self, event):
+        if self.menu_bar:
+            return                     # the panel is anchored under the menu bar item
         self.root.geometry(f"+{event.x_root - self.grab[0]}+{event.y_root - self.grab[1]}")
 
     def release(self, _event):

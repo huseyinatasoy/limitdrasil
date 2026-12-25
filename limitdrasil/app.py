@@ -87,10 +87,15 @@ class App:
         self.label.bind("<B1-Motion>", self.drag)
         self.label.bind("<ButtonRelease-1>", self.release)
         self.label.bind("<Double-Button-1>", self.minimize)
-        for button in ("<Button-3>", "<Button-2>"):
-            self.label.bind(button, self.popup)
         if MAC:
-            self.label.bind("<Control-Button-1>", self.popup)
+            # Open the menu on the release: a press-opened menu can take the same click as
+            # the choice of the item under the pointer (the "right click quits" feeling).
+            self.label.bind("<ButtonRelease-3>", self.popup)
+            self.label.bind("<ButtonRelease-2>", self.popup)
+            self.label.bind("<Control-ButtonRelease-1>", self.popup)
+        else:
+            for button in ("<Button-3>", "<Button-2>"):
+                self.label.bind(button, self.popup)
         root.bind("<Control-MouseWheel>", lambda e: self.zoom(e.delta))
         if root.tk.call("tk", "windowingsystem") == "x11" and tk.TkVersion < 8.7:
             root.bind("<Control-Button-4>", lambda e: self.zoom(1))   # older Tk on Linux: wheel = buttons
@@ -156,71 +161,100 @@ class App:
             poller.wake.set()
 
     def popup(self, event):
-        self.show_menu(event.x_root, event.y_root)
+        # The panel's menu never holds Quit; quitting is on the menu bar icon's menu (bar_menu).
+        self.show_menu(event.x_root, event.y_root, with_quit=not self.menu_bar)
 
     def bar_menu(self):
-        """Right-click on the menu bar icon: open the same menu after AppKit has handled the click."""
+        """Right-click on the menu bar icon: open the menu just under the icon, with Quit."""
         self.root.after_idle(self._menu_from_bar)
 
     def _menu_from_bar(self):
         ax, ay, aw, ah = self.menu_bar.anchor(self.root.winfo_screenheight())
-        self.show_menu(ax + aw, ay + ah + 2, align_right=True)
+        self.show_menu(ax + aw, ay + ah + 2, align_right=True, with_quit=True)
 
-    def show_menu(self, x, y, align_right=False):
-        if getattr(self, "_menu_open", False):
-            return                      # tk_popup is modal; never open a second menu over it
-        self._menu_open = True
-        try:
-            self._build_menu(x, y, align_right)
-        finally:
-            self._menu_open = False
-
-    def _build_menu(self, x, y, align_right):
+    def menu_entries(self, with_quit=True):
+        """The menu as data, shared by the Tk menu and any other menu backend."""
         self.find_tools()
         t = TEXT[self.config["language"]]
-        menu = tk.Menu(self.root, tearoff=0)
-        self.menu_vars = []            # Tk needs these kept alive while the menu is open
-
-        def radio(title, key, options):
-            sub = tk.Menu(menu, tearoff=0)
-            var = tk.StringVar(value=str(self.config[key]))
-            self.menu_vars.append(var)
-            for value, name in options:
-                sub.add_radiobutton(label=name, value=str(value), variable=var,
-                                    command=lambda v=value: self.set(**{key: v}))
-            menu.add_cascade(label=title, menu=sub)
-
-        def check(parent, title, on, command):
-            var = tk.BooleanVar(value=on)
-            self.menu_vars.append(var)
-            parent.add_checkbutton(label=title, variable=var, command=command)
-
-        radio(t["m_theme"], "theme", [(k, v["name"]) for k, v in self.themes.items()])
-        radio(t["m_size"], "scale", [(s, f"{s:.0%}") for s in SIZES])
-        radio(t["m_language"], "language", [(k, v["language"]) for k, v in TEXT.items()])
-        tools = tk.Menu(menu, tearoff=0)
+        entries = [
+            ("radio", t["m_theme"], [(k, v["name"], self.config["theme"] == k) for k, v in self.themes.items()],
+             lambda v: self.set(theme=v)),
+            ("radio", t["m_size"], [(s, f"{s:.0%}", self.config["scale"] == s) for s in SIZES],
+             lambda v: self.set(scale=v)),
+            ("radio", t["m_language"], [(k, v["language"], self.config["language"] == k) for k, v in TEXT.items()],
+             lambda v: self.set(language=v)),
+        ]
+        tools = []
         found = {p.provider.id: p for p in self.pollers}
         for provider in self.providers:
             name = t["experimental"].format(name=provider.name) if provider.experimental else provider.name
             if provider.id in found:
                 poller = found[provider.id]
-                check(tools, name, poller.active, lambda p=poller: self.toggle_tool(p))
+                tools.append(("check", name, poller.active, lambda p=poller: self.toggle_tool(p)))
         missing = [p for p in self.providers if p.id not in found]
         if found and missing:
-            tools.add_separator()
+            tools.append(("separator",))
         for provider in missing:
             name = t["experimental"].format(name=provider.name) if provider.experimental else provider.name
-            tools.add_command(label=t["missing"].format(name=name), state="normal" if provider.url else "disabled",
-                              command=lambda url=provider.url: webbrowser.open(url))
-        menu.add_cascade(label=t["m_tools"], menu=tools)
-        check(menu, t["m_top"], self.config["on_top"], lambda: self.set(on_top=not self.config["on_top"]))
-        menu.add_separator()
-        menu.add_command(label=t["m_refresh"], command=self.refresh)
-        menu.add_command(label=t["m_quit"], command=self.root.destroy)
+            tools.append(("item", t["missing"].format(name=name),
+                          (lambda url=provider.url: webbrowser.open(url)) if provider.url else None))
+        entries.append(("sub", t["m_tools"], tools))
+        entries.append(("check", t["m_top"], self.config["on_top"], lambda: self.set(on_top=not self.config["on_top"])))
+        entries.append(("separator",))
+        entries.append(("item", t["m_refresh"], self.refresh))
+        if with_quit:
+            entries.append(("item", t["m_quit"], self.root.destroy))
+        return entries
+
+    def show_menu(self, x, y, align_right=False, with_quit=True):
+        if getattr(self, "_menu_open", False):
+            return                      # tk_popup is modal; never open a second menu over it
+        self._menu_open = True
+        try:
+            self._build_menu(x, y, align_right, with_quit)
+        finally:
+            self._menu_open = False
+
+    def _build_menu(self, x, y, align_right, with_quit=True):
+        self.find_tools()
+        menu = tk.Menu(self.root, tearoff=0)
+        self.menu_vars = []            # Tk needs these kept alive while the menu is open
+        self._fill_tk_menu(menu, self.menu_entries(with_quit=with_quit))
         if align_right:
             menu.update_idletasks()
             x -= menu.winfo_reqwidth()
         menu.tk_popup(max(0, x), y)
+
+    def _fill_tk_menu(self, menu, entries):
+        """Turn the shared menu description into Tk menu items (radio submenus, checks, cascades)."""
+        for entry in entries:
+            kind = entry[0]
+            if kind == "separator":
+                menu.add_separator()
+                continue
+            title = entry[1]
+            if kind == "sub":
+                sub = tk.Menu(menu, tearoff=0)
+                self._fill_tk_menu(sub, entry[2])
+                menu.add_cascade(label=title, menu=sub)
+                continue
+            if kind == "item":
+                menu.add_command(label=title, command=entry[2] or (lambda: None),
+                                 state="normal" if entry[2] else "disabled")
+                continue
+            if kind == "check":
+                var = tk.BooleanVar(value=bool(entry[2]))
+                self.menu_vars.append(var)
+                menu.add_checkbutton(label=title, variable=var, command=entry[3])
+                continue
+            # radio: a cascade whose submenu holds one radiobutton per option
+            sub = tk.Menu(menu, tearoff=0)
+            var = tk.StringVar(value=str(next(v for v, name, current in entry[2] if current)))
+            self.menu_vars.append(var)
+            for value, name, current in entry[2]:
+                sub.add_radiobutton(label=name, value=str(value), variable=var,
+                                    command=lambda v=value: entry[3](v))
+            menu.add_cascade(label=title, menu=sub)
 
     # ---- window ----
     def on_screen(self, x, y):

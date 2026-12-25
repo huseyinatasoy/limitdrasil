@@ -141,4 +141,3 @@ class RetinaView:
         self._view.setFrame_(self._make_rect(0, 0, width, height))
         self._view.setImage_(image)
         return width, height
-

@@ -1,4 +1,4 @@
-# Tests every change. A tag such as v0.1.0 also creates a draft release with both programs.
+# Tests every change. A tag such as v0.1.0 also creates a draft release with all the programs.
 name: build
 on:
   push:
@@ -13,13 +13,15 @@ jobs:
   build:
     strategy:
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        os: [windows-latest, ubuntu-latest, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
       - run: uv venv --managed-python --python 3.13
       - run: uv pip install Pillow pyinstaller
+      - if: runner.os == 'macOS'
+        run: uv pip install pyobjc-framework-Cocoa
       - run: uv run --no-project python -m unittest
       - run: uv run --no-project python tools/build.py
       - uses: actions/upload-artifact@v4

@@ -3,6 +3,7 @@ import ctypes
 import sys
 import threading
 import time
+import traceback
 import tkinter as tk
 import webbrowser
 
@@ -10,10 +11,12 @@ from PIL import ImageTk
 
 from . import config as cfg
 from .i18n import TEXT, system_language
+from .macos_menu import MenuBar, place_panel
 from .providers import ProviderError
-from .render import icon, render
+from .render import icon, render, status_icon
 
 WINDOWS = sys.platform == "win32"
+MAC = sys.platform == "darwin"
 SIZES = (0.75, 1.0, 1.25, 1.5, 2.0)
 
 
@@ -43,7 +46,7 @@ class Poller(threading.Thread):
 
 
 class App:
-    def __init__(self, providers, themes, folder, persist=True):
+    def __init__(self, providers, themes, folder, persist=True, menu_bar=False):
         self.themes, self.folder, self.persist = themes, folder, persist
         self.config = cfg.load(folder) if persist else {**cfg.DEFAULTS, "hidden": []}
         if self.config["theme"] not in themes:
@@ -63,7 +66,8 @@ class App:
         root.attributes("-topmost", self.config["on_top"])
         self.icon = ImageTk.PhotoImage(icon(), master=root)
         root.iconphoto(True, self.icon)
-        self.dpi = root.winfo_fpixels("1i") / 96
+        # macOS draws in points, so the picture should not shrink with the platform's reported DPI.
+        self.dpi = 1.0 if MAC else root.winfo_fpixels("1i") / 96
         self.label = tk.Label(root, bd=0, highlightthickness=0)
         self.label.pack()
         self.drawn = None
@@ -83,6 +87,8 @@ class App:
         self.label.bind("<Double-Button-1>", self.minimize)
         for button in ("<Button-3>", "<Button-2>"):
             self.label.bind(button, self.popup)
+        if MAC:
+            self.label.bind("<Control-Button-1>", self.popup)
         root.bind("<Control-MouseWheel>", lambda e: self.zoom(e.delta))
         if root.tk.call("tk", "windowingsystem") == "x11" and tk.TkVersion < 8.7:
             root.bind("<Control-Button-4>", lambda e: self.zoom(1))   # older Tk on Linux: wheel = buttons
@@ -90,6 +96,23 @@ class App:
         root.update_idletasks()
         if WINDOWS:
             root.after(50, self.dress_window)
+        self.menu_bar = None
+        self.shown = True
+        if menu_bar and MAC:
+            try:
+                self.menu_bar = MenuBar(self.toggle_window, self.bar_menu, status_icon())
+                self.shown = False
+                root.withdraw()
+            except Exception:
+                self.menu_bar = None
+                try:                   # give the ordinary app its Dock icon back
+                    from AppKit import NSApplication, NSApplicationActivationPolicyRegular
+                    NSApplication.sharedApplication().setActivationPolicy_(NSApplicationActivationPolicyRegular)
+                except Exception:
+                    pass
+                if sys.stderr:
+                    print("The menu bar item could not be created; showing the widget instead.", file=sys.stderr)
+                    traceback.print_exc()
         self.tick()
 
     # ---- settings and menu ----
@@ -129,6 +152,26 @@ class App:
             poller.wake.set()
 
     def popup(self, event):
+        self.show_menu(event.x_root, event.y_root)
+
+    def bar_menu(self):
+        """Right-click on the menu bar icon: open the same menu after AppKit has handled the click."""
+        self.root.after_idle(self._menu_from_bar)
+
+    def _menu_from_bar(self):
+        ax, ay, aw, ah = self.menu_bar.anchor(self.root.winfo_screenheight())
+        self.show_menu(ax + aw, ay + ah + 2, align_right=True)
+
+    def show_menu(self, x, y, align_right=False):
+        if getattr(self, "_menu_open", False):
+            return                      # tk_popup is modal; never open a second menu over it
+        self._menu_open = True
+        try:
+            self._build_menu(x, y, align_right)
+        finally:
+            self._menu_open = False
+
+    def _build_menu(self, x, y, align_right):
         self.find_tools()
         t = TEXT[self.config["language"]]
         menu = tk.Menu(self.root, tearoff=0)
@@ -170,7 +213,10 @@ class App:
         menu.add_separator()
         menu.add_command(label=t["m_refresh"], command=self.refresh)
         menu.add_command(label=t["m_quit"], command=self.root.destroy)
-        menu.tk_popup(event.x_root, event.y_root)
+        if align_right:
+            menu.update_idletasks()
+            x -= menu.winfo_reqwidth()
+        menu.tk_popup(max(0, x), y)
 
     # ---- window ----
     def on_screen(self, x, y):
@@ -199,6 +245,8 @@ class App:
     def minimize(self, _event):
         if WINDOWS:
             ctypes.windll.user32.ShowWindow(self.hwnd(), 6)
+        elif self.menu_bar:
+            self.hide_window()
 
     def press(self, event):
         self.root.focus_force()        # Ctrl + wheel needs focus
@@ -208,9 +256,38 @@ class App:
         self.root.geometry(f"+{event.x_root - self.grab[0]}+{event.y_root - self.grab[1]}")
 
     def release(self, _event):
+        if self.menu_bar:
+            return                     # the panel always drops down from the menu bar item
         position = [self.root.winfo_x(), self.root.winfo_y()]
         if position != self.config["position"] and self.root.state() == "normal" and position[0] > -30000:
             self.set(position=position)
+
+    # ---- menu bar item ----
+    def toggle_window(self):
+        if self.shown:
+            self.hide_window()
+        else:
+            self.show_window()
+
+    def show_window(self):
+        self.shown = True
+        self.draw()
+        if self.menu_bar:
+            width, height = self.photo.width(), self.photo.height()
+            anchor = self.menu_bar.anchor(self.root.winfo_screenheight())
+            x, y = place_panel(anchor, (width, height),
+                               (self.root.winfo_screenwidth(), self.root.winfo_screenheight()))
+            self.root.geometry(f"{width}x{height}+{x}+{y}")
+            self.root.deiconify()
+            # Tk on macOS first maps the window 28 pt lower; put it back once it is on screen.
+            self.root.after_idle(lambda: self.root.geometry(f"+{x}+{y}"))
+        else:
+            self.root.deiconify()
+        self.root.lift()
+
+    def hide_window(self):
+        self.shown = False
+        self.root.withdraw()
 
     # ---- drawing ----
     def tick(self):
@@ -227,6 +304,8 @@ class App:
         self.root.after(1000, self.tick)
 
     def draw(self):
+        if self.menu_bar and not self.shown:
+            return                     # hidden: keep polling, but do not paint
         c, now = self.config, time.time()
         t = TEXT[c["language"]]
         tools = [(p.provider.name, *p.state, p.provider.experimental) for p in self.pollers if p.active]

@@ -7,6 +7,7 @@ from . import __version__
 from .config import config_dir
 from .i18n import TEXT, system_language
 from .providers import load_providers
+from .providers.base import augment_path
 from .providers.demo import demo_providers
 from .themes import load_themes
 
@@ -35,7 +36,10 @@ def main():
     parser.add_argument("--screenshot", metavar="FILE", help="save a demo picture and exit")
     parser.add_argument("--theme", default="midnight", help="theme for --screenshot")
     parser.add_argument("--language", choices=TEXT, default=system_language(), help="language for --screenshot")
+    parser.add_argument("--no-menu-bar", action="store_true",
+                        help="macOS: show the widget at once instead of a menu bar item")
     args = parser.parse_args()
+    augment_path()
 
     folder = config_dir()
     themes = load_themes(folder / "themes")
@@ -52,7 +56,7 @@ def main():
     if getattr(sys, "frozen", False) and sys.platform == "win32":
         ctypes.windll.kernel32.SetDllDirectoryW(None)  # the tools we start must not load our DLLs
     providers = demo_providers() if args.demo else load_providers(folder / "plugins")
-    App(providers, themes, folder, persist=not args.demo).run()
+    App(providers, themes, folder, persist=not args.demo, menu_bar=not args.no_menu_bar).run()
 
 
 if __name__ == "__main__":

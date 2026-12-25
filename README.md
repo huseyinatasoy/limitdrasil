@@ -5,6 +5,7 @@
 <p align="center"><img src="docs/neoncity.png" width="300" alt="Limitdrasil, Neon City"></p>
 
 A small desktop widget that shows how much of your AI usage limits you have used, and when they reset.
+On macOS it lives in the menu bar: click its tree to open and close the widget.
 
 [Türkçe](README.tr.md)
 
@@ -69,17 +70,33 @@ tar xf Limitdrasil-*.tar.gz
 ./Limitdrasil
 ```
 
-**From source:** Python 3.10+ with Tk (on Debian and Ubuntu: `sudo apt install python3-tk python3-pil python3-pil.imagetk`,
-elsewhere: `pip install Pillow`). Then run `start.bat` or `sh start.sh`.
+**macOS:** download the `.zip` from Releases, extract it and open `Limitdrasil.app`. It starts in the menu bar with no
+Dock icon: click the tree to open or close the widget, right-click it for the settings menu. The app is not notarised,
+so macOS warns on the first launch; open System Settings → Privacy & Security → Open Anyway. When extracting in a
+terminal, use `ditto -x -k Limitdrasil-*.zip` so the bundle's signature stays valid.
 
-Add `--demo` to try it without any AI tool. macOS is untested.
+The app is built for the architecture of the Mac it was compiled on. Started from Finder, it also looks for the AI
+tools in `/opt/homebrew/bin`, `/usr/local/bin`, `~/.local/bin` and the usual Node installations. On a MacBook with a
+notch, a crowded menu bar can put the new tree under the notch, as it does with other apps; hold Command and drag it
+to a free spot.
+
+**From source:** Python 3.10+ with Tk (on Debian and Ubuntu: `sudo apt install python3-tk python3-pil python3-pil.imagetk`;
+on macOS use a Python from python.org or a Homebrew Python with its `python-tk` formula; elsewhere: `pip install Pillow`).
+Install the Python packages (`pip install Pillow pyobjc-framework-Cocoa` on macOS, `pip install Pillow` elsewhere), then
+run `start.bat` or `sh start.sh`. On macOS without PyObjC the widget still opens as an ordinary window; `--no-menu-bar`
+asks for that directly.
+
+Add `--demo` to try it without any AI tool.
 
 ## Use
 
 - **Move:** drag it
-- **Theme, size, language, tools:** right-click
+- **Theme, size, language, tools:** right-click the widget or, on macOS, the tree in the menu bar
 - **Resize:** Ctrl + mouse wheel
-- **Minimize:** double-click (Windows only)
+- **Open or close (macOS):** click the tree in the menu bar
+- **Minimize / hide:** double-click (Windows and the macOS menu bar widget)
+
+On macOS the panel stays anchored under the menu bar tree, so it cannot be dragged elsewhere.
 
 The bar changes colour at 75% and again at 90%.
 Claude is checked every 5 minutes, Codex every 2 and the others every 10 to 30. The first Claude reading can take half a minute.
@@ -88,7 +105,8 @@ Claude is checked every 5 minutes, Codex every 2 and the others every 10 to 30. 
 
 - The widget does not read, store or send passwords, tokens or API keys.
 - It makes no network requests of its own. It starts the official tools on your computer, and they contact their own services.
-- It has no analytics. Settings stay in `%APPDATA%\limitdrasil` or `~/.config/limitdrasil`.
+- It has no analytics. Settings stay in `%APPDATA%\limitdrasil`, `~/.config/limitdrasil` or, on macOS,
+  `~/Library/Application Support/limitdrasil`.
 
 If your Claude Code version does not know `/usage` in this mode, it may treat the first check as a normal prompt.
 The widget detects that and stops asking until you restart it.

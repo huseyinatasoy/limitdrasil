@@ -270,7 +270,7 @@ class App:
             self.menu_vars.append(var)
             for value, name, current in entry[2]:
                 sub.add_radiobutton(label=name, value=str(value), variable=var,
-                                    command=lambda v=value: entry[3](v))
+                                    command=lambda v=value, cb=entry[3]: cb(v))
             menu.add_cascade(label=title, menu=sub)
 
     # ---- window ----

@@ -101,7 +101,7 @@ class RetinaView:
     def __init__(self, root):
         from AppKit import (NSApplication, NSImage, NSImageView, NSImageScaleProportionallyUpOrDown,
                             NSMakeRect)
-        from Foundation import NSData
+        from Foundation import NSData, NSObject
 
         window = None
         for candidate in NSApplication.sharedApplication().windows():
@@ -111,7 +111,18 @@ class RetinaView:
             raise RuntimeError("no Tk window to attach to")
         self._data, self._make_rect = NSData, NSMakeRect
         self._image_class, self._scaling = NSImage, NSImageScaleProportionallyUpOrDown
-        self._view = NSImageView.alloc().initWithFrame_(NSMakeRect(0, 0, 1, 1))
+
+        class ClickThrough(NSImageView):
+            """An image view that lets clicks reach the Tk content below it.
+
+            The picture is only a layer over the window; Tk still handles drag and the
+            right-click menu, so this view must never claim a click itself.
+            """
+
+            def hitTest_(self, point):
+                return None
+
+        self._view = ClickThrough.alloc().initWithFrame_(NSMakeRect(0, 0, 1, 1))
         self._view.setImageScaling_(self._scaling)
         window.contentView().addSubview_(self._view)   # above the Tk label, so it covers it
         self._view.setFrame_(window.contentView().bounds())

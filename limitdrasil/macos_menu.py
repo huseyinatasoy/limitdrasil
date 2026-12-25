@@ -98,10 +98,12 @@ class RetinaView:
     picture is given at 2x and told to draw in the view's points, which macOS draws sharp.
     """
 
-    def __init__(self, root):
+    def __init__(self, root, on_right_click=None):
         from AppKit import (NSApplication, NSImage, NSImageView, NSImageScaleProportionallyUpOrDown,
-                            NSMakeRect)
-        from Foundation import NSData, NSObject
+                            NSMakeRect, NSEventTypeRightMouseDown, NSEventTypeRightMouseUp,
+                            NSEventTypeLeftMouseDown, NSEventTypeLeftMouseUp, NSEventModifierFlagControl,
+                            NSScreen)
+        from Foundation import NSData
 
         window = None
         for candidate in NSApplication.sharedApplication().windows():
@@ -111,22 +113,51 @@ class RetinaView:
             raise RuntimeError("no Tk window to attach to")
         self._data, self._make_rect = NSData, NSMakeRect
         self._image_class, self._scaling = NSImage, NSImageScaleProportionallyUpOrDown
+        self._on_right_click = on_right_click
+        owner = self
 
         class ClickThrough(NSImageView):
-            """An image view that lets clicks reach the Tk content below it.
+            """An image view that lets Tk have the left clicks and takes the right ones.
 
-            The picture is only a layer over the window; Tk still handles drag and the
-            right-click menu, so this view must never claim a click itself.
+            Left clicks and drags must reach the Tk window below, so they pass through. The
+            right click is taken here: Tk on a borderless accessory window does not always
+            see it, and this view can show the menu reliably.
             """
 
             def hitTest_(self, point):
+                event = NSApplication.sharedApplication().currentEvent()
+                if event is not None:
+                    if event.type() in (NSEventTypeRightMouseDown, NSEventTypeRightMouseUp):
+                        return self
+                    control = event.modifierFlags() & NSEventModifierFlagControl
+                    if control and event.type() in (NSEventTypeLeftMouseDown, NSEventTypeLeftMouseUp):
+                        return self       # control-click is the Mac's right click
                 return None
+
+            def acceptsFirstMouse_(self, event):
+                return True
+
+            def rightMouseDown_(self, event):
+                owner._right_click(event)
+
+            def mouseDown_(self, event):
+                if event.modifierFlags() & NSEventModifierFlagControl:
+                    owner._right_click(event)
 
         self._view = ClickThrough.alloc().initWithFrame_(NSMakeRect(0, 0, 1, 1))
         self._view.setImageScaling_(self._scaling)
         window.contentView().addSubview_(self._view)   # above the Tk label, so it covers it
         self._view.setFrame_(window.contentView().bounds())
         self._image = None
+        self._screen_height = NSScreen.mainScreen().frame().size.height
+
+    def _right_click(self, event):
+        if self._on_right_click is None:
+            return
+        window = self._view.window()
+        point = window.convertPointToScreen_(event.locationInWindow())
+        # Tk measures y from the top of the screen; Cocoa from the bottom.
+        self._on_right_click(round(point.x), round(self._screen_height - point.y))
 
     def show(self, picture):
         """`picture` is the widget drawn in pixels; it is shown in half that many points."""

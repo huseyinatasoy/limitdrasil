@@ -122,6 +122,9 @@ class App:
                 if sys.stderr:
                     print("The menu bar item could not be created; showing the widget instead.", file=sys.stderr)
                     traceback.print_exc()
+        self._pending_popup = None
+        if self.retina:
+            self.root.after(50, self._poll_popup)   # the AppKit right click hands off here
         self.tick()
 
     # ---- settings and menu ----
@@ -163,6 +166,20 @@ class App:
     def popup(self, event):
         # The panel's menu never holds Quit; quitting is on the menu bar icon's menu (bar_menu).
         self.show_menu(event.x_root, event.y_root, with_quit=not self.menu_bar)
+
+    def popup_at(self, x, y):
+        """A right click caught by AppKit: remember where; Tk's poll opens the menu.
+
+        Calling Tk (after, a menu) from inside the AppKit mouse callback breaks Python's
+        GIL state, so the callback only stores the point and Tk picks it up in its own loop.
+        """
+        self._pending_popup = (x, y)
+
+    def _poll_popup(self):
+        pending, self._pending_popup = getattr(self, "_pending_popup", None), None
+        if pending is not None:
+            self.show_menu(pending[0], pending[1], with_quit=not self.menu_bar)
+        self.root.after(50, self._poll_popup)
 
     def bar_menu(self):
         """Right-click on the menu bar icon: open the menu just under the icon, with Quit."""
@@ -336,7 +353,7 @@ class App:
             factor = round(NSScreen.mainScreen().backingScaleFactor()) if NSScreen.mainScreen() else 1
             if factor < 2:
                 return
-            self.retina = RetinaView(self.root)
+            self.retina = RetinaView(self.root, self.popup_at)
             self.retina_factor = factor
         except Exception:
             self.retina = None

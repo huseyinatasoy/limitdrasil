@@ -286,7 +286,7 @@ class App:
                 continue
             # radio: a cascade whose submenu holds one radiobutton per option
             sub = tk.Menu(menu, tearoff=0)
-            var = tk.StringVar(value=str(next(v for v, name, current in entry[2] if current)))
+            var = tk.StringVar(value=str(next((v for v, name, current in entry[2] if current), "")))
             self.menu_vars.append(var)
             for value, name, current in entry[2]:
                 sub.add_radiobutton(label=name, value=str(value), variable=var,

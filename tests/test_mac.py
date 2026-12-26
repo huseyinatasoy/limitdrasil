@@ -37,8 +37,8 @@ class SearchPaths(unittest.TestCase):
         paths = mac_search_paths(Path("/Users/someone"))
         self.assertEqual(paths[0], "/opt/homebrew/bin")
         self.assertIn("/usr/local/bin", paths)
-        self.assertIn("/Users/someone/.local/bin", paths)
-        self.assertIn("/Users/someone/Library/Application Support/fnm/aliases/default/bin", paths)
+        self.assertIn(str(Path("/Users/someone/.local/bin")), paths)
+        self.assertIn(str(Path("/Users/someone/Library/Application Support/fnm/aliases/default/bin")), paths)
 
     def test_newest_nvm_wins(self):
         with tempfile.TemporaryDirectory() as tmp:

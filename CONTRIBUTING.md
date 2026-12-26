@@ -1,9 +1,18 @@
 # Contributing
 
 Run the tests with `python -m unittest` from the project folder.
-Build the program with `pip install Pillow pyinstaller` and `python tools/build.py`.
+Build the program with `pip install Pillow pyobjc-framework-Cocoa pyinstaller` on macOS, or
+`pip install Pillow pyinstaller` elsewhere, then `python tools/build.py`.
 
-The settings folder is `%APPDATA%\limitdrasil` on Windows and `~/.config/limitdrasil` on Linux.
+The settings folder is `%APPDATA%\limitdrasil` on Windows, `~/.config/limitdrasil` on Linux and
+`~/Library/Application Support/limitdrasil` on macOS.
+
+## macOS
+
+`python tools/build.py` makes `dist/Limitdrasil-<version>-darwin-<machine>.zip` holding `Limitdrasil.app`. The script
+sets `LSUIElement` in `Info.plist` so there is no Dock icon, puts the licence texts inside the bundle and signs it
+ad hoc. The menu bar item and the menu bar toggle live in `limitdrasil/macos_menu.py`; without PyObjC the widget
+falls back to an ordinary window, and `--no-menu-bar` asks for that directly.
 
 ## Add a theme
 

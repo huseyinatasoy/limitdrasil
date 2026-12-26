@@ -1,5 +1,6 @@
 """What every provider shares: the data it returns and how it runs a CLI."""
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -89,3 +90,28 @@ def vscode_extension_files(pattern):
     from pathlib import Path
     root = Path.home() / ".vscode" / "extensions"
     return [str(p) for p in sorted(root.glob(pattern), key=os.path.getmtime, reverse=True)]
+
+
+def mac_search_paths(home=None):
+    """Where command-line tools live on a Mac, in the order the app should look for them."""
+    from pathlib import Path
+    home = Path.home() if home is None else Path(home)
+    paths = ["/opt/homebrew/bin", "/opt/homebrew/sbin", "/usr/local/bin", "/usr/local/sbin"]
+    paths += [str(home / name) for name in (".local/bin", ".bun/bin", ".volta/bin", ".npm-global/bin",
+                                            ".deno/bin", ".cargo/bin", "bin")]
+    nvm = sorted((home / ".nvm/versions/node").glob("*/bin"),
+                 key=lambda p: tuple(int(part) for part in re.findall(r"\d+", p.parent.name)), reverse=True)
+    paths += [str(p) for p in nvm[:1]]
+    paths += [str(home / "Library/Application Support/fnm/aliases/default/bin"),
+              str(home / ".local/share/fnm/aliases/default/bin")]
+    return paths
+
+
+def augment_path():
+    """An app opened from Finder gets a small PATH: add the usual places for the tools it starts."""
+    if sys.platform != "darwin":
+        return
+    from pathlib import Path
+    current = [p for p in os.environ.get("PATH", "").split(os.pathsep) if p]
+    extra = [p for p in mac_search_paths() if p not in current and Path(p).is_dir()]
+    os.environ["PATH"] = os.pathsep.join(current + extra)

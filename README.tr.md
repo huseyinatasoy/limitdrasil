@@ -5,6 +5,8 @@
 <p align="center"><img src="docs/neoncity.png" width="300" alt="Limitdrasil, Neon City"></p>
 
 AI kullanım limitlerinin ne kadarını harcadığını ve ne zaman yenileneceğini gösteren küçük bir masaüstü aracı.
+Windows, Linux ve macOS'ta çalışır. macOS'ta menü çubuğunda yaşar: ağacına tıklayınca widget açılır ve kapanır,
+ağaca sağ tıklayınca Çıkış'ın da olduğu menü açılır.
 
 [English](README.md)
 
@@ -68,17 +70,36 @@ tar xf Limitdrasil-*.tar.gz
 ./Limitdrasil
 ```
 
-**Kaynak koddan:** Tk içeren Python 3.10+ gerekir (Debian ve Ubuntu: `sudo apt install python3-tk python3-pil python3-pil.imagetk`,
-diğerleri: `pip install Pillow`). Sonra `start.bat` veya `sh start.sh` çalıştır.
+**macOS:** Releases bölümünden `.zip` dosyasını indir, çıkar ve `Limitdrasil.app` dosyasını aç. Dock simgesi olmadan menü
+çubuğunda başlar: ağaca tıklayınca widget açılır ve kapanır, sağ tıklayınca ayarlar menüsü açılır. Uygulama notarize
+edilmediği için macOS ilk açılışta uyarır; Sistem Ayarları → Gizlilik ve Güvenlik → Yine de Aç. Terminalde çıkarırsan
+paketin imzası bozulmasın diye `ditto -x -k Limitdrasil-*.zip` kullan.
 
-AI aracı olmadan denemek için `--demo` ekle. macOS denenmedi.
+macOS 26'da denendi (arm64, Retina). Widget ekranın 2x ölçeğinde çizilir, yazıları keskin kalır.
+
+Uygulama, derlendiği Mac'in mimarisi için hazırlanır. Finder'dan açıldığında AI araçlarını `/opt/homebrew/bin`,
+`/usr/local/bin`, `~/.local/bin` ve yaygın Node kurulum klasörlerinde de arar. Çentikli bir MacBook'ta kalabalık menü
+çubuğu, diğer uygulamalarda olduğu gibi yeni ağacı çentiğin altına düşürebilir; ⌘ tuşunu basılı tutup ağacı boş bir
+yere sürükle.
+
+**Kaynak koddan:** Tk içeren Python 3.10+ gerekir (Debian ve Ubuntu: `sudo apt install python3-tk python3-pil python3-pil.imagetk`;
+macOS: python.org'dan Python ya da Homebrew'da `python-tk` formülü; diğerleri: `pip install Pillow`). Python paketlerini
+kur (`pip install Pillow pyobjc-framework-Cocoa` macOS'ta, diğerlerinde `pip install Pillow`), sonra `start.bat` ya da
+`sh start.sh` çalıştır. macOS'ta PyObjC yoksa widget yine sıradan bir pencere olarak açılır; `--no-menu-bar` doğrudan
+bunu ister.
+
+AI aracı olmadan denemek için `--demo` ekle.
 
 ## Kullanım
 
 - **Taşı:** sürükle
-- **Tema, boyut, dil, araçlar:** sağ tıkla
+- **Tema, boyut, dil, araçlar:** widget'a ya da macOS'ta menü çubuğundaki ağaca sağ tıkla (Çıkış yalnızca ağacın
+  menüsündedir; panelde sağ tık uygulamayı kapatmaz)
 - **Boyutlandır:** Ctrl + fare tekerleği
-- **Simge durumuna küçült:** çift tıkla (yalnızca Windows)
+- **Aç / kapa (macOS):** menü çubuğundaki ağaca yeniden tıkla ya da panele çift tıkla
+- **Simge durumuna küçült / gizle:** çift tıkla (Windows ve macOS menü çubuğu widget'ı)
+
+macOS'ta panel menü çubuğundaki ağacın altında sabit durur, başka yere sürüklenemez.
 
 Çubuğun rengi %75'te ve %90'da değişir.
 Claude 5, Codex 2, diğerleri 10-30 dakikada bir sorgulanır. İlk Claude verisi yarım dakika sürebilir.
@@ -87,7 +108,8 @@ Claude 5, Codex 2, diğerleri 10-30 dakikada bir sorgulanır. İlk Claude verisi
 
 - Widget parola, token veya API anahtarı okumaz, saklamaz, göndermez.
 - Kendisi ağ isteği yapmaz. Bilgisayarındaki resmi araçları çalıştırır, onlar kendi servisleriyle konuşur.
-- Kullanım takibi yoktur. Ayarlar `%APPDATA%\limitdrasil` veya `~/.config/limitdrasil` klasöründe kalır.
+- Kullanım takibi yoktur. Ayarlar `%APPDATA%\limitdrasil`, `~/.config/limitdrasil` ya da macOS'ta
+  `~/Library/Application Support/limitdrasil` klasöründe kalır.
 
 Claude Code sürümün `/usage` komutunu bu kipte tanımıyorsa ilk sorguyu normal mesaj sayabilir.
 Widget bunu fark eder ve yeniden başlatılana kadar bir daha sormaz.

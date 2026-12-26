@@ -1,6 +1,7 @@
 """Draws the widget into a Pillow image. Knows nothing about windows or providers."""
 import math
 import os
+import sys
 from functools import lru_cache
 
 from PIL import Image, ImageDraw, ImageFont
@@ -19,18 +20,34 @@ FONTS = {        # installed system fonts; none are shipped with the project
     ("mono", True): ("consolab.ttf", "DejaVuSansMono-Bold.ttf", "NotoSansMono-Bold.ttf", "LiberationMono-Bold.ttf", "Menlo.ttc"),
 }
 
+# macOS keeps its fonts in a few system folders. A tuple is (path, face index in the .ttc).
+MAC_FONTS = {
+    ("sans", False): (("/System/Library/Fonts/HelveticaNeue.ttc", 0), ("/System/Library/Fonts/Helvetica.ttc", 0),
+                      ("/System/Library/Fonts/Supplemental/Arial.ttf", 0)),
+    ("sans", True): (("/System/Library/Fonts/HelveticaNeue.ttc", 1), ("/System/Library/Fonts/Helvetica.ttc", 1),
+                     ("/System/Library/Fonts/Supplemental/Arial Bold.ttf", 0)),
+    ("tech", False): (("/System/Library/Fonts/Avenir Next Condensed.ttc", 7),
+                      ("/System/Library/Fonts/HelveticaNeue.ttc", 0)),
+    ("tech", True): (("/System/Library/Fonts/Avenir Next Condensed.ttc", 0),
+                     ("/System/Library/Fonts/HelveticaNeue.ttc", 1)),
+    ("mono", False): (("/System/Library/Fonts/Menlo.ttc", 0), ("/System/Library/Fonts/Monaco.ttf", 0)),
+    ("mono", True): (("/System/Library/Fonts/Menlo.ttc", 1), ("/System/Library/Fonts/Monaco.ttf", 0)),
+}
+
 
 @lru_cache(maxsize=64)
 def load_font(kind, bold, size):
+    candidates = list(MAC_FONTS.get((kind, bold), ())) if sys.platform == "darwin" else []
     for name in FONTS[kind, bold]:
-        for path in (name, os.path.join(os.environ.get("WINDIR", ""), "Fonts", name)):
-            try:
-                font = ImageFont.truetype(path, size)
-                if bold and name == "bahnschrift.ttf":       # one file holds every weight
-                    font.set_variation_by_name("Bold")
-                return font
-            except OSError:
-                pass
+        candidates += [(name, 0), (os.path.join(os.environ.get("WINDIR", ""), "Fonts", name), 0)]
+    for path, index in candidates:
+        try:
+            font = ImageFont.truetype(path, size, index=index)
+            if bold and os.path.basename(path) == "bahnschrift.ttf":       # one file holds every weight
+                font.set_variation_by_name("Bold")
+            return font
+        except (OSError, ValueError):
+            pass
     return ImageFont.load_default(size)
 
 
@@ -531,4 +548,25 @@ def icon(size=64):
         stroke(points, 1.3, color)
         x, y = points[-1]
         draw.ellipse([v * f for v in (x - 1.4, y - 1.4, x + 1.4, y + 1.4)], fill=color)
+    return big.resize((size, size), Image.Resampling.LANCZOS)
+
+
+def status_icon(size=36):
+    """The menu bar's tree: black on transparent, so macOS can colour it for light and dark bars."""
+    big = Image.new("RGBA", (size * SMOOTH, size * SMOOTH), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(big)
+    f = size * SMOOTH / 16
+    ink = (0, 0, 0, 255)
+
+    def stroke(points, width):
+        draw.line([v * f for point in points for v in point], fill=ink, width=round(width * f), joint="curve")
+        for x, y in (points[0], points[-1]):
+            draw.ellipse([(x - width / 2) * f, (y - width / 2) * f, (x + width / 2) * f, (y + width / 2) * f],
+                         fill=ink)
+
+    stroke([(8, 14.5), (8, 4.5)], 1.7)
+    for points in ([(8, 11), (11, 9.5), (12.6, 7)], [(8, 9), (5, 7.8), (3.4, 5.5)], [(8, 6), (9.5, 4.8), (10, 3)]):
+        stroke(points, 1.3)
+        x, y = points[-1]
+        draw.ellipse([(x - 1.4) * f, (y - 1.4) * f, (x + 1.4) * f, (y + 1.4) * f], fill=ink)
     return big.resize((size, size), Image.Resampling.LANCZOS)
